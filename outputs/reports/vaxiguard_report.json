@@ -1,0 +1,14 @@
+{
+    "Eligible_For_Vaccine": false,
+    "Recommended_Dose_mg": 0.0,
+    "Reasoning_Steps": [
+        "The ML prediction resulted in a Reaction Score of 0, which represents a dataset classification rather than a clinical medical diagnosis or eligibility determination.",
+        "Retrieved guidelines were reviewed under Contraindications and Warnings (Subsection 3.2 Precautions Requiring Secondary Review and Subsection 3.3 Standard Warnings).",
+        "In accordance with educational safety constraints, no clinical eligibility is granted and no vaccine dose is calculated or recommended, setting eligibility to false and dose to 0.0 mg."
+    ],
+    "FDA_Safety_Warnings_Cited": [
+        "Contraindications and Warnings, Subsection: 3.2 Precautions Requiring Secondary Review",
+        "Contraindications and Warnings, Subsection: 3.3 Standard Warnings"
+    ],
+    "Disclaimer": "Educational demonstration only. This report is not clinical advice, does not determine vaccine eligibility, and does not recommend vaccine doses. Consult qualified healthcare professionals and official guidance for real-world decisions."
+}

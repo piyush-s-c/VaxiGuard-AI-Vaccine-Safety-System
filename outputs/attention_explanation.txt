@@ -1,0 +1,43 @@
+VaxiGuard - Self-Attention Explanation
+
+The self-attention module was implemented from scratch
+using NumPy.
+
+Input RNA sequence: AUGCUAGCAU
+
+Sequence length: 10
+
+Embedding dimension: 4
+
+The RNA sequence contains four possible bases:
+Adenine (A), Cytosine (C), Guanine (G) and Uracil (U).
+
+Each base is converted into a numerical embedding.
+These embeddings are used to calculate Query, Key and
+Value matrices.
+
+Scaled dot-product attention calculates the relationship
+between sequence positions. The Query matrix is multiplied
+by the transpose of the Key matrix. The scores are divided
+by the square root of the embedding dimension.
+
+The softmax function converts these scores into attention
+weights. Each row of the attention matrix sums to 1.
+
+The attention weights are multiplied by the Value matrix
+to produce the final attention output.
+
+The attention heatmap provides a visual representation
+of how the positions attend to one another.
+
+This implementation demonstrates the mathematical
+working of self-attention. The embeddings and projection
+matrices are randomly initialized with a fixed seed and
+are not biologically trained.
+
+Therefore, the attention values must not be interpreted
+as validated biological relationships or clinical evidence.
+
+This is an educational AI demonstration only.
+It is not intended for medical diagnosis or clinical
+decision-making.

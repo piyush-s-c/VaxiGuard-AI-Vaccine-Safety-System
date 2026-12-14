@@ -1,0 +1,125 @@
+# Moderna mRNA Safety & Dosing Reference Guide
+
+**Project:** VaxiGuard  
+**Document Type:** Educational Reference for AI Internship Project
+
+---
+
+## Section 1: Storage and Handling Requirements
+
+### 1.1 Ultra-Low Temperature Storage
+
+Unopened mRNA lipid nanoparticle formulations are stored at ultra-low temperature:
+
+- Typically between -25°C and -15°C for extended shelf life.
+- Between -80°C and -60°C for maximum shelf-life formulations.
+- Product transferred to refrigeration (2°C to 8°C) is generally considered stable for up to 30 days.
+- Once a vial is punctured, its contents must be used within the manufacturer-specified in-use window, typically 6 to 12 hours at room temperature.
+
+### 1.2 Refrigerated Storage
+
+- Refrigerated storage (2°C to 8°C) is acceptable for short-term use immediately before administration.
+- Product must never be refrozen once thawed.
+- Vials should be kept upright and protected from light.
+- Repeated freeze-thaw cycles may degrade the lipid nanoparticle structure.
+
+### 1.3 Transport Conditions
+
+- Validated cold-chain shipping containers with continuous temperature logging are required.
+- Any temperature excursion above -15°C for formulations requiring ultra-low storage must be documented and reviewed.
+- Deviations lasting longer than 1 hour require the batch to be quarantined pending quality review.
+
+### 1.4 Visual Inspection Prior to Use
+
+Before administration, vials must be visually inspected for:
+
+- Particulate matter.
+- Unexpected discoloration.
+- Cloudiness inconsistent with the expected formulation appearance.
+- Container damage.
+
+Products showing these issues must not be administered and should be reported through the standard product-quality complaint process.
+
+---
+
+## Section 2: Dosing Guidance by Age Band
+
+### 2.1 General Dosing Principles
+
+Dose selection for mRNA therapeutic products is generally determined by age, body weight where applicable, and the specific clinical indication.
+
+The supplied reference gives these general ranges:
+
+- Primary-series doses commonly fall between 25 and 100 micrograms.
+- Booster or lower-reactogenicity formulations are frequently between 25 and 50 micrograms.
+- Doses above 100 micrograms are considered high-reactogenicity doses and require secondary clinician review.
+
+### 2.2 Age-Banded Reference Doses
+
+- **Ages 6 months to 4 years:** Lowest available dose tier; requires a pediatric-formulated product that is not interchangeable with adult vials.
+- **Ages 5 to 11 years:** Intermediate pediatric dose tier, generally half the standard adult dose.
+- **Ages 12 to 64 years:** Standard adult dosing range as listed in Section 2.1.
+- **Ages 65 and older:** Standard adult dosing range applies. Patients with two or more relevant pre-existing conditions should be flagged for secondary clinician review.
+
+### 2.3 Dose Adjustment for Elevated Biomarker Levels
+
+Patients with an inflammatory biomarker level meaningfully above the normal reference range should have dosing deferred until the biomarker returns to a normal range, or receive the lowest clinically appropriate dose tier with enhanced monitoring, at the administering clinician's discretion.
+
+---
+
+## Section 3: Contraindications and Warnings
+
+### 3.1 Absolute Contraindications
+
+- Known severe allergic reaction, such as anaphylaxis, to a previous dose of the same product or any component of the formulation, including lipid nanoparticle excipients.
+- Active, unresolved severe adverse reaction from a previous dose that has not been cleared by an allergist or treating physician.
+
+### 3.2 Precautions Requiring Secondary Review
+
+- Three or more relevant pre-existing conditions at screening.
+- Previous moderate reaction to an mRNA-based product, even if resolved.
+- Candidate dose exceeding 100 micrograms combined with an elevated biomarker level.
+- Age under 5 years combined with any pre-existing condition.
+
+### 3.3 Standard Warnings
+
+- Patients should be monitored for at least 15 minutes following administration.
+- Patients with a documented history of any allergic reaction should be monitored for 30 minutes.
+- Localized injection-site reactions such as soreness, redness and mild swelling are common and do not by themselves require secondary review.
+- Systemic reactions such as fever, chills or fatigue lasting more than 48 hours should be documented and reported.
+
+---
+
+## Section 4: Adverse Event Documentation
+
+### 4.1 Reporting Thresholds
+
+Any adverse event classified as moderate or severe must be documented within 24 hours of occurrence.
+
+Documentation should include:
+
+- Onset time.
+- Duration.
+- Severity.
+- Treatment administered, if any.
+
+Mild, self-limiting reactions consistent with expected reactogenicity do not require individual reporting but should be captured in aggregate monitoring where available.
+
+### 4.2 Escalation Criteria
+
+An adverse event should be escalated to clinical safety review if it:
+
+- Involves hospitalization.
+- Is life-threatening.
+- Results in persistent disability.
+- Is otherwise considered medically significant by the administering clinician.
+
+---
+
+## Important Project Disclaimer
+
+This document is supplied as reference material for the VaxiGuard educational AI project.
+
+It is not official medical advice, a clinical protocol, a validated dosing recommendation or a substitute for current regulatory guidance and professional medical judgment.
+
+VaxiGuard must not be used to make real-world vaccination eligibility, dosing or treatment decisions.
