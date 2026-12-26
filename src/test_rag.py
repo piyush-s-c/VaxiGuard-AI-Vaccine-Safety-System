@@ -1,10 +1,26 @@
 
+"""
+VaxiGuard - RAG Retrieval Evaluation
+
+Tests subsection-aware retrieval using the shared
+retrieval function from rag_system.py.
+
+Educational demonstration only.
+Not intended for real-world medical decisions.
+"""
+
 import time
 from pathlib import Path
 
 import chromadb
 import pandas as pd
 from sentence_transformers import SentenceTransformer
+
+from src.rag_system import (
+    MODEL_NAME,
+    PASSAGE_COLLECTION_NAME,
+    retrieve_guidelines,
+)
 
 
 # ==========================================
@@ -15,11 +31,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 CHROMA_PATH = BASE_DIR / "outputs" / "chroma_store"
 
-OUTPUT_PATH = BASE_DIR / "outputs" / "rag_test_results.csv"
-
-COLLECTION_NAME = "vaxiguard_safety_guidelines"
-
-MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+OUTPUT_PATH = (
+    BASE_DIR / "outputs" / "rag_test_results.csv"
+)
 
 TOP_K = 3
 
@@ -37,7 +51,7 @@ TEST_CASES = [
     {
         "query": "What are the recommended age-based dosing guidelines?",
         "section": "Dosing Guidance",
-        "subsection": None
+        "subsection": "2.2 Age-Banded Reference Doses"
     },
     {
         "query": "What are the absolute contraindications and precautions?",
@@ -52,31 +66,9 @@ TEST_CASES = [
     {
         "query": "How should adverse events be documented?",
         "section": "Adverse Event Documentation",
-        "subsection": None
+        "subsection": "4.1 Reporting Thresholds"
     }
 ]
-
-
-# ==========================================
-# CREATE METADATA FILTER
-# ==========================================
-
-def create_metadata_filter(section, subsection=None):
-
-    conditions = [
-        {"section": section},
-        {"text_type": "content"}
-    ]
-
-    if subsection:
-
-        conditions.append({
-            "subsection": subsection
-        })
-
-    return {
-        "$and": conditions
-    }
 
 
 # ==========================================
@@ -87,13 +79,15 @@ def main():
 
     print("\n========== VAXIGUARD RAG TESTING ==========\n")
 
-    # Connect database
-
     if not CHROMA_PATH.exists():
 
         raise FileNotFoundError(
             "ChromaDB not found. Run rag_system.py first."
         )
+
+    # --------------------------------------
+    # CONNECT TO PASSAGE COLLECTION
+    # --------------------------------------
 
     print("Connecting to ChromaDB...")
 
@@ -102,24 +96,42 @@ def main():
     )
 
     collection = client.get_collection(
-        name=COLLECTION_NAME
+        name=PASSAGE_COLLECTION_NAME
     )
 
     print("Database connected successfully!")
-    print("Stored chunks:", collection.count())
 
-    # Load model
+    print(
+        "Stored subsection passages:",
+        collection.count()
+    )
 
-    print("\nLoading embedding model...")
+    if collection.count() == 0:
+
+        raise ValueError(
+            "Subsection retrieval collection is empty."
+        )
+
+    # --------------------------------------
+    # LOAD EMBEDDING MODEL
+    # --------------------------------------
+
+    print("\nLoading BGE embedding model...")
 
     model = SentenceTransformer(MODEL_NAME)
 
     print("Embedding model loaded successfully!")
 
+    # --------------------------------------
+    # RUN RETRIEVAL TESTS
+    # --------------------------------------
+
     all_results = []
     latencies = []
 
-    # Run tests
+    successful_tests = 0
+    top1_section_matches = 0
+    top1_subsection_matches = 0
 
     print("\n========== RAG RETRIEVAL TESTS ==========")
 
@@ -132,128 +144,148 @@ def main():
         expected_section = test_case["section"]
         expected_subsection = test_case["subsection"]
 
-        print("\n" + "=" * 60)
+        print("\n" + "=" * 65)
+
         print(f"TEST CASE {test_number}")
         print("Query:", query)
         print("Expected section:", expected_section)
 
         if expected_subsection:
 
-            print("Expected subsection:", expected_subsection)
-
-        try:
-
-            # Query embedding
-
-            query_embedding = model.encode(
-                [query],
-                convert_to_numpy=True
-            )
-
-            # Metadata filter
-
-            metadata_filter = create_metadata_filter(
-                expected_section,
+            print(
+                "Expected subsection:",
                 expected_subsection
             )
 
-            # Count matching chunks
+        try:
 
-            available = collection.get(
-                where=metadata_filter,
-                include=["metadatas"]
+            retrieved, latency = retrieve_guidelines(
+                collection,
+                model,
+                query,
+                top_k=TOP_K
             )
-
-            available_count = len(available["ids"])
-
-            if available_count == 0:
-
-                print("No matching chunks found.")
-
-                all_results.append({
-                    "test_number": test_number,
-                    "query": query,
-                    "expected_section": expected_section,
-                    "expected_subsection": expected_subsection or "Any",
-                    "retrieved_section": "No results",
-                    "retrieved_subsection": "No results",
-                    "rank": 0,
-                    "distance": None,
-                    "section_match": False,
-                    "subsection_match": False,
-                    "retrieved_text": "",
-                    "manual_relevance_review": "No matching chunks"
-                })
-
-                continue
-
-            number_to_retrieve = min(
-                TOP_K,
-                available_count
-            )
-
-            # Retrieve documents
-
-            start_time = time.perf_counter()
-
-            results = collection.query(
-                query_embeddings=query_embedding.tolist(),
-                n_results=number_to_retrieve,
-                where=metadata_filter
-            )
-
-            latency = time.perf_counter() - start_time
 
             latencies.append(latency)
 
-            documents = results["documents"][0]
-            metadatas = results["metadatas"][0]
-            distances = results["distances"][0]
+            if not retrieved:
 
-            print("\nRetrieved Documents:")
+                raise ValueError(
+                    "No passages were retrieved."
+                )
 
-            for rank, document in enumerate(
-                documents,
+            print("\nRetrieved passages:")
+
+            test_section_match = False
+            test_subsection_match = False
+
+            for rank, item in enumerate(
+                retrieved,
                 start=1
             ):
 
-                metadata = metadatas[rank - 1]
+                retrieved_section = item["section"]
+                retrieved_subsection = item["subsection"]
+                distance = item["distance"]
+                document = item["text"]
 
-                retrieved_section = metadata["section"]
-                retrieved_subsection = metadata["subsection"]
+                section_match = (
+                    retrieved_section == expected_section
+                )
 
-                distance = distances[rank - 1]
+                subsection_match = (
+                    expected_subsection is None
+                    or retrieved_subsection == expected_subsection
+                )
 
-                print(f"\nResult {rank}:")
+                if section_match:
+
+                    test_section_match = True
+
+                if section_match and subsection_match:
+
+                    test_subsection_match = True
+
+                if rank == 1 and section_match:
+
+                    top1_section_matches += 1
+
+                if (
+                    rank == 1
+                    and expected_subsection is not None
+                    and subsection_match
+                ):
+
+                    top1_subsection_matches += 1
+
+                print(f"\nResult {rank}")
+
                 print("Section:", retrieved_section)
-                print("Subsection:", retrieved_subsection)
-                print("Distance:", round(distance, 4))
-                print(document)
+
+                print(
+                    "Subsection:",
+                    retrieved_subsection
+                )
+
+                print(
+                    "Cosine distance:",
+                    round(distance, 4)
+                )
+
+                print(
+                    "Expected section match:",
+                    section_match
+                )
+
+                print(
+                    "Expected subsection match:",
+                    subsection_match
+                )
+
+                print("Text:", document[:500])
 
                 all_results.append({
                     "test_number": test_number,
                     "query": query,
                     "expected_section": expected_section,
-                    "expected_subsection": expected_subsection or "Any",
+                    "expected_subsection": (
+                        expected_subsection or "Any"
+                    ),
                     "retrieved_section": retrieved_section,
                     "retrieved_subsection": retrieved_subsection,
                     "rank": rank,
                     "distance": round(distance, 6),
-                    "section_match": (
-                        retrieved_section == expected_section
-                    ),
-                    "subsection_match": (
-                        expected_subsection is None
-                        or retrieved_subsection == expected_subsection
-                    ),
+                    "section_match": section_match,
+                    "subsection_match": subsection_match,
                     "retrieved_text": document,
                     "manual_relevance_review": "Pending manual review"
                 })
 
+            # ----------------------------------
+            # TEST SUCCESS CRITERIA
+            # ----------------------------------
+
+            if test_section_match and test_subsection_match:
+
+                successful_tests += 1
+
+            print("\nRetrieval latency:", round(latency, 4), "seconds")
+
             print(
-                "\nRetrieval latency:",
-                round(latency, 4),
-                "seconds"
+                "Expected section found:",
+                test_section_match
+            )
+
+            print(
+                "Expected subsection found:",
+                test_subsection_match
+            )
+
+            print(
+                "Test status:",
+                "PASSED"
+                if test_section_match and test_subsection_match
+                else "FAILED"
             )
 
         except Exception as error:
@@ -264,7 +296,9 @@ def main():
                 "test_number": test_number,
                 "query": query,
                 "expected_section": expected_section,
-                "expected_subsection": expected_subsection or "Any",
+                "expected_subsection": (
+                    expected_subsection or "Any"
+                ),
                 "retrieved_section": "Error",
                 "retrieved_subsection": "Error",
                 "rank": 0,
@@ -275,7 +309,9 @@ def main():
                 "manual_relevance_review": "Test failed"
             })
 
-    # Save CSV
+    # ==========================================
+    # SAVE CSV RESULTS
+    # ==========================================
 
     print("\n========== SAVING TEST RESULTS ==========")
 
@@ -288,18 +324,40 @@ def main():
 
     results_df.to_csv(
         OUTPUT_PATH,
-        index=False
+        index=False,
+        encoding="utf-8-sig"
     )
 
     print("Test results saved successfully!")
     print("Location:", OUTPUT_PATH)
 
-    # Summary
+    # ==========================================
+    # TEST SUMMARY
+    # ==========================================
 
     print("\n========== TEST SUMMARY ==========")
 
     print("Total test queries:", len(TEST_CASES))
-    print("Total retrieved chunks:", len(all_results))
+
+    print(
+        "Successful retrieval tests:",
+        successful_tests
+    )
+
+    print(
+        "Top-1 expected section matches:",
+        top1_section_matches
+    )
+
+    print(
+        "Top-1 expected subsection matches:",
+        top1_subsection_matches
+    )
+
+    print(
+        "Total retrieved passages:",
+        len(all_results)
+    )
 
     average_latency = (
         sum(latencies) / len(latencies)
@@ -312,14 +370,30 @@ def main():
         "seconds"
     )
 
-    print("Target latency: Less than 5 seconds")
+    print(
+        "Target latency: Greater than 0 and less than 5 seconds"
+    )
+
+    latency_passed = (
+        0 < average_latency < 5
+        and len(latencies) == len(TEST_CASES)
+    )
 
     print(
         "Latency target:",
-        "PASSED" if average_latency < 5 else "FAILED"
+        "PASSED" if latency_passed else "FAILED"
     )
 
-    print("\nManual relevance review is still required.")
+    print(
+        "\nAutomated retrieval tests:",
+        "PASSED"
+        if successful_tests == len(TEST_CASES)
+        else "REQUIRES IMPROVEMENT"
+    )
+
+    print(
+        "\nManual relevance review is still required."
+    )
 
     print("\nRAG testing completed!")
 
@@ -330,4 +404,5 @@ def main():
 
 
 if __name__ == "__main__":
+
     main()

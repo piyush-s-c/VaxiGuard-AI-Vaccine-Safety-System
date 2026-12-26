@@ -1,0 +1,3 @@
+VaxiGuard - Model Comparison
+
+Logistic Regression achieved an accuracy of 70.00% and an F1 score of 68.09%. Random Forest achieved an accuracy of 66.00% and an F1 score of 65.31%. The selected model was Logistic Regression, based on the higher F1 score. The selected model is used for the educational VaxiGuard prediction workflow. These results are experimental and do not establish clinical or medical validity.

@@ -3,23 +3,44 @@
 ## 1. ML Prediction
 
 - Predicted Reaction Score: 0
-- Prediction Time: 0.075539 seconds
+- Prediction Time: 0.059955 seconds
 
 ## 2. Retrieved Safety Guidelines
 
 ### Retrieved Passage 1
 **Section:** Contraindications and Warnings
-**Subsection:** 3.2 Precautions Requiring Secondary Review
+**Subsection:** 3.3 Standard Warnings
 
-### 3.2 Precautions Requiring Secondary Review - Three or more relevant pre-existing conditions at screening. - Previous moderate reaction to an mRNA-based product, even if resolved. - Candidate dose exceeding 100 micrograms combined with an elevated biomarker level. - Age under 5 years combined with any pre-existing condition.
+Section: Contraindications and Warnings
+Subsection: 3.3 Standard Warnings
+- Patients should be monitored for at least 15 minutes following administration.
+- Patients with a documented history of any allergic reaction should be monitored for 30 minutes.
+- Localized injection-site reactions such as soreness, redness and mild swelling are common and do not by themselves require secondary review.
+- Systemic reactions such as fever, chills or fatigue lasting more than 48 hours should be documented and reported.
+
+---
 
 ### Retrieved Passage 2
 **Section:** Contraindications and Warnings
-**Subsection:** 3.3 Standard Warnings
+**Subsection:** 3.1 Absolute Contraindications
 
-### 3.3 Standard Warnings - Patients should be monitored for at least 15 minutes following administration. - Patients with a documented history of any allergic reaction should be monitored for 30 minutes. - Localized injection-site reactions such as soreness, redness and mild swelling are common and do not by themselves require secondary review. - Systemic reactions such as fever, chills or fatigue lasting more than 48 hours should be documented and reported. ---
+Section: Contraindications and Warnings
+Subsection: 3.1 Absolute Contraindications
+- Known severe allergic reaction, such as anaphylaxis, to a previous dose of the same product or any component of the formulation, including lipid nanoparticle excipients.
+- Active, unresolved severe adverse reaction from a previous dose that has not been cleared by an allergist or treating physician.
 
-RAG Retrieval Time: 0.002449 seconds
+### Retrieved Passage 3
+**Section:** Contraindications and Warnings
+**Subsection:** 3.2 Precautions Requiring Secondary Review
+
+Section: Contraindications and Warnings
+Subsection: 3.2 Precautions Requiring Secondary Review
+- Three or more relevant pre-existing conditions at screening.
+- Previous moderate reaction to an mRNA-based product, even if resolved.
+- Candidate dose exceeding 100 micrograms combined with an elevated biomarker level.
+- Age under 5 years combined with any pre-existing condition.
+
+RAG Retrieval Time: 0.020406 seconds
 
 ## 3. Gemini-Generated Structured Report
 
@@ -28,14 +49,16 @@ RAG Retrieval Time: 0.002449 seconds
 
 ### Reasoning Steps
 
-- The ML prediction resulted in a Reaction Score of 0, which represents a dataset classification rather than a clinical medical diagnosis or eligibility determination.
-- Retrieved guidelines were reviewed under Contraindications and Warnings (Subsection 3.2 Precautions Requiring Secondary Review and Subsection 3.3 Standard Warnings).
-- In accordance with educational safety constraints, no clinical eligibility is granted and no vaccine dose is calculated or recommended, setting eligibility to false and dose to 0.0 mg.
+- The ML model produced a Predicted Reaction Score of 0, which represents an experimental dataset classification rather than a medical diagnosis, clinical evaluation, or real-world eligibility decision.
+- Guidelines from Section: Contraindications and Warnings (Subsections 3.1, 3.2, and 3.3) outline absolute contraindications, precautions requiring secondary review, and standard monitoring warnings.
+- In accordance with strict educational safety rules, this system does not evaluate clinical eligibility or calculate vaccine dosages.
+- Consequently, Eligible_For_Vaccine is set to false and Recommended_Dose_mg is set to 0.0.
 
 ### Safety Guideline References
 
-- Contraindications and Warnings, Subsection: 3.2 Precautions Requiring Secondary Review
-- Contraindications and Warnings, Subsection: 3.3 Standard Warnings
+- Section: Contraindications and Warnings, Subsection: 3.1 Absolute Contraindications
+- Section: Contraindications and Warnings, Subsection: 3.2 Precautions Requiring Secondary Review
+- Section: Contraindications and Warnings, Subsection: 3.3 Standard Warnings
 
 ## 4. Disclaimer
 

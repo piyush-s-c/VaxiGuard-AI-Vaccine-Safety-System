@@ -2,27 +2,28 @@
 # VaxiGuard
 ### Educational AI-Based Vaccine Safety Analysis and Report Generation System
 
-VaxiGuard is an educational AI project that combines Machine Learning, Retrieval-Augmented Generation (RAG), a demonstration self-attention mechanism, and Generative AI to explore vaccine-safety-related data and generate structured reports.
+VaxiGuard is an educational AI project integrating Machine Learning, Retrieval-Augmented Generation (RAG), mathematical self-attention, and Generative AI.
 
-The project provides an interactive Streamlit dashboard for exploring a sample dataset, viewing model predictions, retrieving information from a safety-guideline text file, and generating an AI-assisted report.
+It provides an interactive Streamlit dashboard to explore an educational dataset, inspect experimental model predictions, retrieve relevant passages from a guideline document, and generate structured AI-assisted reports.
 
-> **Important Disclaimer:** VaxiGuard is strictly an educational demonstration. It is not a medical device and must not be used for diagnosis, treatment, vaccine eligibility decisions, dosage recommendations, or real-world clinical decisions. Always consult qualified healthcare professionals and official medical guidance.
+> **Important Disclaimer:** VaxiGuard is strictly an educational demonstration. It is not a medical device and must not be used for diagnosis, treatment, vaccine eligibility decisions, dosage recommendations, or real-world clinical decisions. Consult qualified healthcare professionals and official medical guidance.
 
 ---
 
 ## Features
 
-- **Data Inspection:** Examines the dataset, its columns, missing values, and distributions.
-- **Data Cleaning:** Handles missing values using median and mode imputation.
-- **Exploratory Data Analysis:** Generates visualizations to understand the dataset.
-- **Machine Learning:** Trains Logistic Regression and Random Forest classification models.
-- **Model Evaluation:** Calculates accuracy, precision, recall, F1-score, confusion matrix, and ROC-AUC.
-- **Self-Attention Demonstration:** Shows how query, key, value, and attention weights work mathematically.
-- **Retrieval-Augmented Generation:** Uses SentenceTransformers and ChromaDB to retrieve relevant guideline passages.
-- **Gemini AI Integration:** Generates a structured educational report using retrieved passages and an ML prediction.
-- **Pydantic Validation:** Validates the generated report structure and safety constraints.
-- **Streamlit Dashboard:** Brings the main project features together in an interactive interface.
-- **Automated Testing:** Uses pytest to test report validation and Gemini connectivity.
+- Dataset inspection and missing-value analysis.
+- Data cleaning using median and mode imputation.
+- Exploratory Data Analysis and visualization.
+- Logistic Regression and Random Forest classification.
+- Model evaluation using accuracy, precision, recall, F1-score, confusion matrix, and ROC-AUC.
+- Mathematical self-attention demonstration using Query, Key, Value, and attention weights.
+- Section-aware guideline processing and subsection-level RAG retrieval.
+- BGE sentence embeddings and ChromaDB vector storage.
+- Gemini-powered structured educational report generation.
+- Pydantic validation and safety constraints.
+- Interactive Streamlit dashboard.
+- Automated testing using pytest.
 
 ---
 
@@ -31,15 +32,14 @@ The project provides an interactive Streamlit dashboard for exploring a sample d
 | Technology | Purpose |
 |---|---|
 | Python | Main programming language |
-| Pandas | Data handling and cleaning |
-| NumPy | Numerical operations |
+| Pandas, NumPy | Data processing |
 | Scikit-learn | Machine Learning |
-| Matplotlib | Data visualization |
-| Seaborn | Statistical visualization |
-| SentenceTransformers | Text embeddings |
+| Matplotlib, Seaborn | Visualization |
+| Sentence Transformers | Text embeddings |
+| BAAI/bge-small-en-v1.5 | Embedding model |
 | ChromaDB | Vector database |
 | Google Gemini API | AI report generation |
-| Pydantic | Structured output validation |
+| Pydantic | Report validation |
 | Streamlit | Interactive dashboard |
 | Pytest | Automated testing |
 | Jupyter Notebook | Exploratory analysis |
@@ -50,20 +50,23 @@ The project provides an interactive Streamlit dashboard for exploring a sample d
 
 ```mermaid
 flowchart TD
-    A["Input Dataset"] --> B["Data Inspection"]
-    B --> C["Data Cleaning"]
-    C --> D["Exploratory Data Analysis"]
-    C --> E["Machine Learning"]
-    E --> F["Model Prediction"]
-    G["Safety Guideline Text"] --> H["Text Processing and Chunking"]
-    H --> I["SentenceTransformers Embeddings"]
-    I --> J["ChromaDB Vector Database"]
-    J --> K["Relevant Guideline Retrieval"]
-    F --> L["Gemini AI Report Generation"]
+    A["Patient Dataset"] --> B["Inspection and Cleaning"]
+    B --> C["Exploratory Data Analysis"]
+    B --> D["ML Model Training"]
+    D --> E["Demonstration Prediction"]
+
+    F["Safety Guideline Document"] --> G["Section-Aware Processing"]
+    G --> H["Parent Chunks and Subsection Passages"]
+    H --> I["BGE Embeddings"]
+    I --> J["ChromaDB"]
+    J --> K["Relevant Passage Retrieval"]
+
+    E --> L["Gemini Report Generation"]
     K --> L
     L --> M["Pydantic Validation"]
     M --> N["JSON and Markdown Reports"]
-    F --> O["Streamlit Dashboard"]
+
+    E --> O["Streamlit Dashboard"]
     K --> O
     N --> O
 ```
@@ -74,184 +77,208 @@ flowchart TD
 
 ```text
 VaxiGuard/
-│
-├── app.py
-├── requirements.txt
-├── README.md
-├── .gitignore
-│
-├── data/
-│   ├── patient_records.csv
-│   ├── patient_records_clean.csv
-│   └── mrna_safety_guidelines.txt
-│
-├── notebooks/
-│   └── eda_analysis.ipynb
-│
-├── src/
-│   ├── inspect_data.py
-│   ├── clean_data.py
-│   ├── eda.py
-│   ├── train_models.py
-│   ├── self_attention.py
-│   ├── rag_system.py
-│   ├── test_rag.py
-│   ├── report_schema.py
-│   ├── llm_report.py
-│   ├── report_generator.py
-│   └── report_generator_backup.py
-│
-├── tests/
-│   ├── test_gemini_connection.py
-│   └── test_report_generator.py
-│
-└── outputs/
-    ├── model_metrics.json
-    ├── risk_model.joblib
-    ├── roc_data.csv
-    ├── attention_weights.npy
-    ├── attention_explanation.txt
-    ├── rag_test_results.csv
-    ├── figures/
-    │   ├── age_distribution.png
-    │   ├── class_balance.png
-    │   ├── correlation_heatmap.png
-    │   └── attention_heatmap.png
-    └── reports/
-        ├── vaxiguard_report.json
-        └── vaxiguard_report.md
+|
+|-- app.py
+|-- requirements.txt
+|-- README.md
+|-- .gitignore
+|-- .env.example
+|
+|-- data/
+|   |-- patient_records.csv
+|   |-- patient_records_clean.csv
+|   |-- mrna_safety_guidelines.txt
+|
+|-- notebooks/
+|   |-- eda_analysis.ipynb
+|
+|-- src/
+|   |-- inspect_data.py
+|   |-- clean_data.py
+|   |-- eda.py
+|   |-- train_models.py
+|   |-- self_attention.py
+|   |-- dashboard_visualization.py
+|   |-- rag_system.py
+|   |-- test_rag.py
+|   |-- report_schema.py
+|   |-- llm_report.py
+|   |-- report_generator.py
+|
+|-- tests/
+|   |-- test_gemini_connection.py
+|   |-- test_llm_retry.py
+|   |-- test_report_generator.py
+|
+|-- outputs/
+|   |-- evaluation/
+|   |-- figures/
+|   |-- model_metrics.json
+|   |-- risk_model.joblib
+|   |-- roc_data.csv
+|   |-- attention_weights.npy
+|   |-- attention_explanation.txt
+|   |-- rag_test_results.csv
+|   |-- latency_metrics.json
+|   |-- reports/
+|       |-- vaxiguard_report.json
+|       |-- vaxiguard_report.md
 ```
 
-The ChromaDB database is generated locally and is not included in the repository. The virtual environment, API secrets, and temporary cache files are also excluded.
+Generated outputs and the local ChromaDB database are created during execution. The virtual environment and API secrets should not be committed.
 
 ---
 
 ## Dataset
 
-The project uses an educational sample dataset containing 500 records and seven columns:
+The educational sample dataset contains 500 records and seven columns.
 
 | Column | Description |
 |---|---|
-| Patient_ID | Record identifier |
+| Patient_ID | Sample record identifier |
 | Age | Age value |
 | Biomarker_Level | Sample biomarker measurement |
 | Pre_Existing_Conditions | Sample condition category |
 | Vaccine_Dose_mcg | Dataset dose field |
-| Prior_Reaction_History | Recorded prior reaction category |
+| Prior_Reaction_History | Recorded reaction category |
 | Reaction_Score | Classification target |
 
 ### Data Cleaning
 
-- Checks the required dataset columns.
+- Checks dataset structure and required columns.
 - Identifies missing values.
-- Uses median imputation for `Biomarker_Level`.
-- Uses mode imputation for `Prior_Reaction_History`.
+- Applies median imputation to `Biomarker_Level`.
+- Applies mode imputation to `Prior_Reaction_History`.
 - Saves the cleaned dataset as `data/patient_records_clean.csv`.
 
 ### Exploratory Data Analysis
 
-The project generates:
-- Age distribution chart
-- Class balance chart
-- Correlation heatmap
+Generates:
+- Age distribution chart.
+- Class balance chart.
+- Correlation heatmap.
 
 ---
 
-## Machine Learning
+## Module 1: Machine Learning
 
-Two classification algorithms are trained:
+The project trains and evaluates:
 
-1. Logistic Regression
-2. Random Forest Classifier
+1. Logistic Regression.
+2. Random Forest Classifier.
 
-### Model Workflow
+### Workflow
 
 1. Load the cleaned dataset.
-2. Separate input features and target.
+2. Separate features and target.
 3. Apply numerical scaling and categorical encoding.
 4. Split the dataset into training and testing sets.
-5. Train both classification models.
-6. Evaluate model performance.
-7. Select a model based on test-set F1-score.
-8. Save the selected model and evaluation results.
+5. Train both classification algorithms.
+6. Evaluate their performance.
+7. Select a model using test-set F1-score.
+8. Save the selected model and evaluation metrics.
 
-Generated files:
+Generated outputs:
 
 - `outputs/risk_model.joblib`
 - `outputs/model_metrics.json`
 - `outputs/roc_data.csv`
+- Confusion matrix figures under `outputs/figures/`
 
-The model output is a classification result from this sample dataset. It is not a real-world patient risk assessment.
+**Limitation:** The model output is an experimental classification result from an educational dataset. It is not a clinical risk assessment.
 
 ---
 
-## Self-Attention Demonstration
+## Module 2: Self-Attention Demonstration
 
-The project includes a simplified mathematical self-attention demonstration using RNA-like sequences.
+The self-attention module provides a simplified mathematical demonstration using RNA-like sequences.
 
-It illustrates:
+Concepts demonstrated:
 
-- Query (Q)
-- Key (K)
-- Value (V)
-- Attention score calculation
-- Softmax normalization
-- Attention-weighted output
+- Query (Q).
+- Key (K).
+- Value (V).
+- Attention score calculation.
+- Softmax normalization.
+- Attention-weighted output.
 
-Generated files:
+Generated outputs:
 
 - `outputs/attention_weights.npy`
-- `outputs/figures/attention_heatmap.png`
 - `outputs/attention_explanation.txt`
+- `outputs/figures/attention_heatmap.png`
 
-**Limitation:** The embeddings and projection matrices are randomly initialized for demonstration. They are not biologically trained and do not provide biological or clinical evidence.
+**Limitation:** The projection matrices and embeddings are randomly initialized for demonstration. They are not biologically trained and do not provide biological or clinical evidence.
 
 ---
 
-## Retrieval-Augmented Generation (RAG)
+## Module 3: Retrieval-Augmented Generation (RAG)
 
-The RAG module retrieves relevant passages from the project's educational safety-guideline text file.
+The RAG module retrieves relevant passages from `data/mrna_safety_guidelines.txt`.
 
-### RAG Workflow
+### Workflow
 
-1. Load the guideline text.
-2. Split the text into sections and smaller chunks.
-3. Generate embeddings using `sentence-transformers/all-MiniLM-L6-v2`.
-4. Store embeddings in ChromaDB.
-5. Convert a user query into an embedding.
-6. Retrieve relevant guideline passages.
+1. Load the guideline document.
+2. Identify sections and subsections.
+3. Create parent chunks and individual subsection passages.
+4. Generate embeddings using `BAAI/bge-small-en-v1.5`.
+5. Store the content in ChromaDB.
+6. Convert queries into embeddings.
+7. Retrieve the three most relevant subsection passages.
 
-The vector database uses the collection:
+### ChromaDB Collections
 
-`vaxiguard_safety_guidelines`
+| Collection | Purpose |
+|---|---|
+| `vaxiguard_safety_guidelines` | Parent document chunks |
+| `vaxiguard_guideline_passages` | Individual subsection passages used for retrieval |
 
-Generated evaluation file:
+The report generator uses the subsection collection.
+
+### RAG Evaluation
+
+The RAG testing module evaluates five queries against expected sections and subsections.
+
+Previously recorded evaluation:
+- Successful section retrieval tests: 5/5.
+- Retrieved passages across tests: 15.
+- Average retrieval latency: approximately 0.003 seconds in that evaluation run.
+- Latency target: below 5 seconds.
+
+Manual relevance review is also performed. Retrieval similarity is not a confidence score or proof of medical correctness.
+
+Generated output:
 
 `outputs/rag_test_results.csv`
 
-Retrieval distance is a similarity-search measurement, not a confidence score or proof that retrieved information is medically correct.
-
 ---
 
-## Gemini AI Report Generation
+## Module 4: Gemini AI Report Generation
 
-The report-generation module combines:
+The report generator combines:
 
-- The selected ML model's classification output
-- Relevant passages retrieved through RAG
-- Google Gemini API
-- Pydantic validation
+- ML demonstration prediction.
+- Retrieved RAG guideline passages.
+- Google Gemini API.
+- Pydantic report validation.
 
-The report is generated in structured JSON format and also saved as Markdown.
+The report is saved in JSON and Markdown formats.
 
-Generated files:
+Generated outputs:
 
 - `outputs/reports/vaxiguard_report.json`
 - `outputs/reports/vaxiguard_report.md`
+- `outputs/latency_metrics.json`
 
-The report schema enforces educational safety constraints, including no vaccine eligibility determination and no recommended dose.
+The report schema enforces educational safety constraints:
 
-A Google Gemini API key and internet connection are required for AI report generation.
+- Eligibility remains `False`.
+- Recommended dose remains `0.0`.
+- A required educational and non-clinical disclaimer is included.
+
+The Gemini integration includes a retry mechanism for temporary generation failures.
+
+A Google Gemini API key and internet connection are required.
 
 ---
 
@@ -264,7 +291,7 @@ git clone YOUR_GITHUB_REPOSITORY_URL
 cd VaxiGuard
 ```
 
-Replace `YOUR_GITHUB_REPOSITORY_URL` with your repository URL.
+Replace the placeholder with your actual GitHub repository URL.
 
 ### 2. Create a virtual environment
 
@@ -274,7 +301,7 @@ python -m venv venv
 
 ### 3. Activate the environment
 
-For Windows PowerShell:
+Windows PowerShell:
 
 ```powershell
 .\venv\Scripts\Activate.ps1
@@ -282,142 +309,152 @@ For Windows PowerShell:
 
 ### 4. Install dependencies
 
-```bash
+```powershell
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-### 5. Configure the Gemini API
+### 5. Configure Gemini API
 
-Create a file named `.env` in the project root.
+Create a `.env` file in the project root.
 
-Add the following configuration:
+Use `.env.example` as a reference:
 
 ```env
-GOOGLE_API_KEY=your_google_gemini_api_key
-GEMINI_MODEL=gemini-3.8-flash
+GOOGLE_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=your_supported_gemini_model
 ```
 
-Replace the placeholder with your own API key.
+Use a model identifier supported by your Gemini API account.
 
-**Never upload `.env` or share your API key publicly.** The `.env` file is excluded through `.gitignore`.
+Never upload or share your `.env` file or API key.
 
 ---
 
 ## Running the Project
 
-Run these commands from the project root with the virtual environment activated.
+Run commands from the project root with the virtual environment activated.
 
-### Inspect the dataset
+### Inspect dataset
 
-```bash
+```powershell
 python -m src.inspect_data
 ```
 
-### Clean the dataset
+### Clean dataset
 
-```bash
+```powershell
 python -m src.clean_data
 ```
 
 ### Generate EDA visualizations
 
-```bash
+```powershell
 python -m src.eda
 ```
 
-### Train the Machine Learning models
+### Train ML models
 
-```bash
+```powershell
 python -m src.train_models
 ```
 
-### Build or rebuild the RAG database
+### Generate self-attention demonstration
 
-```bash
+```powershell
+python -m src.self_attention
+```
+
+### Build or rebuild RAG database
+
+```powershell
 python -m src.rag_system
 ```
 
-**Note:** Running this command rebuilds the ChromaDB collection. It deletes and recreates the existing collection before storing the guideline chunks again.
-
 ### Test RAG retrieval
 
-```bash
+```powershell
 python -m src.test_rag
 ```
 
-### Generate the AI report
+### Generate AI report
 
-```bash
+```powershell
 python -m src.report_generator
 ```
 
-### Launch the Streamlit dashboard
+### Launch Streamlit dashboard
 
-```bash
-streamlit run app.py
-```
-
-### Run automated tests
-
-```bash
-python -m pytest -v
+```powershell
+python -m streamlit run app.py
 ```
 
 ---
 
 ## Testing
 
-The project includes automated tests for report validation and Gemini API connectivity.
+The project includes automated tests for report generation and Gemini retry behavior.
 
-The report validation tests check:
+The report-generation tests cover:
 
-- Valid report acceptance
-- Rejection of non-zero recommended doses
-- Rejection of negative doses
-- Rejection of eligibility set to true
-- Required disclaimer validation
-- Rejection of unexpected fields
-- Retry behavior
-- Educational disclaimer requirements
+- Valid report acceptance.
+- Rejection of non-zero recommended doses.
+- Rejection of negative doses.
+- Rejection of eligibility set to `True`.
+- Required disclaimer validation.
+- Rejection of unexpected fields.
+- Safe fallback behavior.
+- Gemini retry behavior.
 
-Run the report validation tests:
+The report and retry test files have passed 12 tests in the verified run.
 
-```bash
-python -m pytest tests/test_report_generator.py -v
+Run the offline test files:
+
+```powershell
+python -m pytest tests/test_llm_retry.py tests/test_report_generator.py -v
 ```
 
-The Gemini connection test requires a valid API key and internet access.
+The separate Gemini connection test requires a valid API key and internet access:
+
+```powershell
+python -m pytest tests/test_gemini_connection.py -v
+```
+
+RAG evaluation can be run separately:
+
+```powershell
+python -m src.test_rag
+```
 
 ---
 
 ## Limitations
 
-- The dataset is an educational sample and should not be treated as real clinical data.
-- The dataset contains a substantial amount of missing prior-reaction history, which is handled using mode imputation.
-- The selected ML model is chosen using test-set F1-score; therefore, the test set is also involved in model selection.
-- The self-attention demonstration uses randomly initialized parameters and is not biologically trained.
-- RAG retrieval depends on the content and quality of the supplied guideline text.
-- Gemini-generated reports may contain errors and must not be treated as medical advice.
-- Report generation uses a demonstration dataset record rather than an individual clinical assessment.
-- The Gemini report-generation feature requires an API key and internet access.
+- The dataset is educational sample data, not clinical data.
+- Missing prior-reaction history is handled using mode imputation.
+- Model selection uses test-set F1-score, so the test set also influences model selection.
+- The self-attention demonstration uses randomly initialized parameters.
+- RAG quality depends on the source guideline text and retrieval configuration.
+- Gemini-generated content may contain errors.
+- The report uses a demonstration record, not an individual clinical assessment.
+- The project must not be used to make medical decisions.
 
 ---
 
 ## Future Improvements
 
-- Use larger and properly validated datasets for research experiments.
-- Introduce cross-validation and a separate final test set for model evaluation.
-- Improve RAG retrieval evaluation and add more comprehensive relevance testing.
-- Add more detailed logging and error handling.
-- Improve dashboard usability and reporting.
-- Explore trained biological sequence models for research purposes.
+- Use larger, properly validated datasets for research experiments.
+- Introduce cross-validation and a separate final test set.
+- Expand RAG relevance evaluation and manual review.
+- Improve application logging and error handling.
+- Improve dashboard usability.
+- Explore trained biological sequence models for research.
 
 ---
 
 ## Project Purpose
 
-VaxiGuard demonstrates how Machine Learning, Retrieval-Augmented Generation, vector databases, structured AI output, and interactive dashboards can be integrated into one educational software project.
+VaxiGuard demonstrates the integration of Machine Learning, Retrieval-Augmented Generation, vector databases, structured AI output, self-attention concepts, and interactive dashboards in an educational software project.
 
 It is intended for learning and experimentation, not real-world medical use.
 

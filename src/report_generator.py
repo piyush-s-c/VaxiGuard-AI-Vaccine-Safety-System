@@ -3,23 +3,26 @@
 VaxiGuard - Educational AI Report Generator
 Module 4: ML + RAG + Gemini API + Pydantic
 
+Uses the same BGE embedding model and subsection retrieval
+collection as Module 3.
+
 Educational demonstration only.
 Not intended for real-world medical decisions.
 """
-import subprocess
-import sys
+
 import json
 import time
 from pathlib import Path
 
+import chromadb
 import joblib
 import pandas as pd
-import chromadb
 
 from sentence_transformers import SentenceTransformer
 
+from src import rag_system
 from src.report_schema import VaccineSafetyReport
-from src.llm_report import generate_llm_report
+from src.llm_report import generate_llm_report, DISCLAIMER
 
 
 # ==========================================
@@ -32,12 +35,17 @@ DATA_PATH = BASE_DIR / "data" / "patient_records_clean.csv"
 MODEL_PATH = BASE_DIR / "outputs" / "risk_model.joblib"
 
 CHROMA_PATH = BASE_DIR / "outputs" / "chroma_store"
-COLLECTION_NAME = "vaxiguard_safety_guidelines"
 
-EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+# Use the subsection collection from Module 3.
+COLLECTION_NAME = rag_system.PASSAGE_COLLECTION_NAME
+
+# Use exactly the same embedding model as Module 3.
+EMBEDDING_MODEL = rag_system.MODEL_NAME
 
 REPORT_DIR = BASE_DIR / "outputs" / "reports"
 REPORT_DIR.mkdir(parents=True, exist_ok=True)
+
+LATENCY_PATH = BASE_DIR / "outputs" / "latency_metrics.json"
 
 FEATURE_COLUMNS = [
     "Age",
@@ -46,13 +54,6 @@ FEATURE_COLUMNS = [
     "Vaccine_Dose_mcg",
     "Prior_Reaction_History"
 ]
-
-DISCLAIMER = (
-    "Educational demonstration only. This report is not clinical "
-    "advice, does not determine vaccine eligibility, and does not "
-    "recommend vaccine doses. Consult qualified healthcare "
-    "professionals and official guidance for real-world decisions."
-)
 
 
 # ==========================================
@@ -112,7 +113,7 @@ def connect_rag():
 
     if not CHROMA_PATH.exists():
         raise FileNotFoundError(
-            "ChromaDB not found. Run rag_system.py first."
+            "ChromaDB not found. Run src.rag_system first."
         )
 
     print("\nConnecting to existing ChromaDB...")
@@ -121,23 +122,30 @@ def connect_rag():
         path=str(CHROMA_PATH)
     )
 
-    collection = client.get_collection(
-        name=COLLECTION_NAME
-    )
+    try:
+        collection = client.get_collection(
+            name=COLLECTION_NAME
+        )
+    except Exception as error:
+        raise ValueError(
+            f"RAG passage collection '{COLLECTION_NAME}' "
+            "was not found. Run src.rag_system first."
+        ) from error
 
     if collection.count() == 0:
-        raise ValueError("RAG collection is empty.")
+        raise ValueError("RAG passage collection is empty.")
 
     print("RAG database connected!")
-    print("Stored chunks:", collection.count())
+    print("Collection:", COLLECTION_NAME)
+    print("Stored passages:", collection.count())
 
-    print("\nLoading embedding model...")
+    print("\nLoading matching embedding model...")
 
     embedding_model = SentenceTransformer(
         EMBEDDING_MODEL
     )
 
-    print("Embedding model loaded!")
+    print("Embedding model loaded:", EMBEDDING_MODEL)
 
     return collection, embedding_model
 
@@ -152,41 +160,13 @@ def retrieve_guidelines(
     query
 ):
 
-    query_embedding = embedding_model.encode(
-        [query],
-        convert_to_numpy=True
+    # Reuse the shared retrieval implementation from Module 3.
+    retrieved, latency = rag_system.retrieve_guidelines(
+        collection=collection,
+        embedding_model=embedding_model,
+        query=query,
+        top_k=rag_system.TOP_K
     )
-
-    start_time = time.perf_counter()
-
-    results = collection.query(
-        query_embeddings=query_embedding.tolist(),
-        n_results=min(3, collection.count())
-    )
-
-    latency = time.perf_counter() - start_time
-
-    documents = results.get("documents", [[]])[0]
-    metadatas = results.get("metadatas", [[]])[0]
-
-    retrieved = []
-
-    for document, metadata in zip(documents, metadatas):
-
-        if metadata.get("text_type") == "heading":
-            continue
-
-        retrieved.append({
-            "text": document,
-            "section": metadata.get(
-                "section",
-                "Unknown section"
-            ),
-            "subsection": metadata.get(
-                "subsection",
-                "Unknown subsection"
-            )
-        })
 
     return retrieved, latency
 
@@ -351,10 +331,60 @@ def save_markdown_report(
 
 
 # ==========================================
-# 9. MAIN WORKFLOW
+# 9. SAVE LATENCY METRICS
+# ==========================================
+
+def save_latency_metrics(
+    prediction_latency,
+    rag_latency,
+    gemini_latency,
+    total_latency
+):
+
+    metrics = {
+        "ML_Prediction_Seconds": round(
+            prediction_latency, 6
+        ),
+        "RAG_Retrieval_Seconds": round(
+            rag_latency, 6
+        ),
+        "Gemini_Generation_Seconds": round(
+            gemini_latency, 6
+        ),
+        "Total_Workflow_Seconds": round(
+            total_latency, 6
+        )
+    }
+
+    LATENCY_PATH.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    with open(
+        LATENCY_PATH,
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        json.dump(
+            metrics,
+            file,
+            indent=4
+        )
+
+    print("\nLatency metrics saved:", LATENCY_PATH)
+
+    return metrics
+
+
+# ==========================================
+# 10. MAIN WORKFLOW
 # ==========================================
 
 def main():
+
+    workflow_start = time.perf_counter()
 
     print("\n========== VAXIGUARD REPORT GENERATION ==========\n")
 
@@ -382,7 +412,9 @@ def main():
         patient_features
     )
 
-    prediction_latency = time.perf_counter() - start_time
+    prediction_latency = (
+        time.perf_counter() - start_time
+    )
 
     predicted_score = int(prediction[0])
 
@@ -397,9 +429,11 @@ def main():
         "are relevant to vaccine safety?"
     )
 
-    # Connect to existing RAG database.
+    # Connect to the matching RAG database.
 
     collection, embedding_model = connect_rag()
+
+    # Retrieve passages using Module 3's shared function.
 
     retrieved_guidelines, rag_latency = retrieve_guidelines(
         collection,
@@ -412,22 +446,33 @@ def main():
         len(retrieved_guidelines)
     )
 
-    # Generate actual Gemini report.
+    if not retrieved_guidelines:
+        raise ValueError(
+            "No safety guideline passages were retrieved."
+        )
+
+    # Generate Gemini report.
 
     print("\n========== GEMINI LLM REPORT GENERATION ==========")
+
+    gemini_start = time.perf_counter()
 
     gemini_report = generate_llm_report(
         predicted_score,
         retrieved_guidelines
     )
 
-    # Validate the returned report locally once more.
+    gemini_latency = (
+        time.perf_counter() - gemini_start
+    )
+
+    # Validate the returned report locally.
 
     report = validate_report(
         gemini_report.model_dump()
     )
 
-    # Save both output formats.
+    # Save report outputs.
 
     save_json_report(report)
 
@@ -439,7 +484,23 @@ def main():
         rag_latency
     )
 
+    total_latency = (
+        time.perf_counter() - workflow_start
+    )
+
+    save_latency_metrics(
+        prediction_latency,
+        rag_latency,
+        gemini_latency,
+        total_latency
+    )
+
     print("\n========== REPORT GENERATION COMPLETED ==========")
+
+    print(
+        "\nDISCLAIMER: Educational project only. "
+        "Not intended for medical decisions."
+    )
 
 
 if __name__ == "__main__":

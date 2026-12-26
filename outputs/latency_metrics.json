@@ -1,0 +1,6 @@
+{
+    "ML_Prediction_Seconds": 0.059955,
+    "RAG_Retrieval_Seconds": 0.020406,
+    "Gemini_Generation_Seconds": 143.366422,
+    "Total_Workflow_Seconds": 154.490763
+}
