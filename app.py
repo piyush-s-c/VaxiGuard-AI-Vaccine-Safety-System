@@ -4,11 +4,18 @@ import subprocess
 import sys
 from pathlib import Path
 
-import chromadb
 import joblib
 import pandas as pd
 import streamlit as st
+import chromadb
 from sentence_transformers import SentenceTransformer
+
+from src.rag_system import (
+    MODEL_NAME,
+    PASSAGE_COLLECTION_NAME,
+    retrieve_guidelines as shared_retrieve_guidelines,
+)
+
 
 # ==========================================
 # 1. PROJECT CONFIGURATION
@@ -22,9 +29,9 @@ DATA_PATH = BASE_DIR / "data" / "patient_records_clean.csv"
 
 CHROMA_PATH = BASE_DIR / "outputs" / "chroma_store"
 
-COLLECTION_NAME = "vaxiguard_safety_guidelines"
-
-EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+DASHBOARD_PATH = (
+    BASE_DIR / "outputs" / "figures" / "dashboard.png"
+)
 
 FEATURE_COLUMNS = [
     "Age",
@@ -70,12 +77,17 @@ def load_dataset():
 
 @st.cache_data
 def load_metrics():
-    with open(METRICS_PATH, "r", encoding="utf-8") as file:
+
+    with open(
+        METRICS_PATH,
+        "r",
+        encoding="utf-8"
+    ) as file:
         return json.load(file)
 
 
 # ==========================================
-# 4. LOAD RAG RESOURCES
+# 4. LOAD SHARED RAG RESOURCES
 # ==========================================
 
 @st.cache_resource
@@ -86,82 +98,44 @@ def load_rag_resources():
     )
 
     collection = client.get_collection(
-        name=COLLECTION_NAME
+        name=PASSAGE_COLLECTION_NAME
     )
 
     embedding_model = SentenceTransformer(
-        EMBEDDING_MODEL
+        MODEL_NAME
     )
 
     return collection, embedding_model
 
 
 # ==========================================
-# 5. RAG RETRIEVAL FUNCTION
+# 5. SHARED RAG RETRIEVAL
 # ==========================================
 
-def retrieve_guidelines(query, selected_section):
+def retrieve_app_guidelines(query, selected_section):
 
     collection, embedding_model = load_rag_resources()
 
-    query_embedding = embedding_model.encode(
-        [query],
-        convert_to_numpy=True
+    # Use the shared retrieval function.
+    # Retrieve all available passages because the
+    # selected-section filter is applied afterward.
+
+    retrieved, latency = shared_retrieve_guidelines(
+        collection=collection,
+        embedding_model=embedding_model,
+        query=query,
+        top_k=collection.count()
     )
-
-    # Only retrieve actual guideline content,
-    # not heading-only chunks.
-
-    conditions = [
-        {"text_type": "content"}
-    ]
 
     if selected_section != "All Sections":
 
-        conditions.append({
-            "section": selected_section
-        })
+        retrieved = [
+            item
+            for item in retrieved
+            if item["section"] == selected_section
+        ]
 
-    metadata_filter = {
-        "$and": conditions
-    }
-
-    # Check available matching chunks.
-
-    available = collection.get(
-        where=metadata_filter,
-        include=["metadatas"]
-    )
-
-    available_count = len(available["ids"])
-
-    if available_count == 0:
-        return []
-
-    # Retrieve up to three matching chunks.
-
-    results = collection.query(
-        query_embeddings=query_embedding.tolist(),
-        n_results=min(3, available_count),
-        where=metadata_filter
-    )
-
-    documents = results["documents"][0]
-    metadatas = results["metadatas"][0]
-    distances = results["distances"][0]
-
-    retrieved_results = []
-
-    for index, document in enumerate(documents):
-
-        retrieved_results.append({
-            "text": document,
-            "section": metadatas[index]["section"],
-            "subsection": metadatas[index]["subsection"],
-            "distance": distances[index]
-        })
-
-    return retrieved_results
+    return retrieved[:3], latency
 
 
 # ==========================================
@@ -192,7 +166,8 @@ selected_panel = st.sidebar.radio(
     [
         "Patient Risk Analysis",
         "Safety Guideline Retrieval",
-        "AI-Generated Report"
+        "AI-Generated Report",
+        "Visualizations"
     ]
 )
 
@@ -225,8 +200,6 @@ if selected_panel == "Patient Risk Analysis":
         st.success(
             "Machine Learning model loaded successfully!"
         )
-
-        # MODEL PERFORMANCE
 
         st.subheader("Model Performance")
 
@@ -375,17 +348,19 @@ elif selected_panel == "Safety Guideline Retrieval":
 
     st.write(
         "Search the vaccine safety knowledge base "
-        "using the existing RAG system."
+        "using the shared subsection-aware RAG system."
     )
 
     st.info(
-        "The system retrieves relevant passages from "
-        "the stored ChromaDB guideline collection."
+        "Retrieval uses BGE embeddings and the stored "
+        "subsection-level ChromaDB collection."
     )
 
     query = st.text_input(
         "Enter your guideline question",
-        placeholder="Example: What are the vaccine storage requirements?"
+        placeholder=(
+            "Example: What are the vaccine storage requirements?"
+        )
     )
 
     selected_section = st.selectbox(
@@ -412,7 +387,7 @@ elif selected_panel == "Safety Guideline Retrieval":
                     "Searching the guideline knowledge base..."
                 ):
 
-                    results = retrieve_guidelines(
+                    results, latency = retrieve_app_guidelines(
                         query.strip(),
                         selected_section
                     )
@@ -429,7 +404,13 @@ elif selected_panel == "Safety Guideline Retrieval":
                         f"Retrieved {len(results)} relevant passages."
                     )
 
-                    st.subheader("Retrieved Guideline Passages")
+                    st.caption(
+                        f"Retrieval latency: {latency:.4f} seconds"
+                    )
+
+                    st.subheader(
+                        "Retrieved Guideline Passages"
+                    )
 
                     for index, result in enumerate(
                         results,
@@ -457,8 +438,8 @@ elif selected_panel == "Safety Guideline Retrieval":
                             st.write(result["text"])
 
                 st.caption(
-                    "Retrieval uses semantic similarity. "
-                    "Distance is a retrieval metric, not a confidence score."
+                    "Distance is a retrieval metric, "
+                    "not a confidence score."
                 )
 
             except Exception as error:
@@ -468,8 +449,8 @@ elif selected_panel == "Safety Guideline Retrieval":
                 )
 
                 st.info(
-                    "Check that the ChromaDB collection exists "
-                    "and the embedding model is available."
+                    "Check that the subsection ChromaDB collection "
+                    "exists and the BGE embedding model is available."
                 )
 
     st.divider()
@@ -538,12 +519,16 @@ elif selected_panel == "AI-Generated Report":
                 st.text(result.stdout)
 
                 json_path = (
-                    BASE_DIR / "outputs" / "reports"
+                    BASE_DIR
+                    / "outputs"
+                    / "reports"
                     / "vaxiguard_report.json"
                 )
 
                 markdown_path = (
-                    BASE_DIR / "outputs" / "reports"
+                    BASE_DIR
+                    / "outputs"
+                    / "reports"
                     / "vaxiguard_report.md"
                 )
 
@@ -592,7 +577,49 @@ elif selected_panel == "AI-Generated Report":
 
 
 # ==========================================
-# 11. FOOTER
+# 11. PANEL 4 - VISUALIZATIONS
+# ==========================================
+
+elif selected_panel == "Visualizations":
+
+    st.header("📊 VaxiGuard Visualizations")
+
+    st.write(
+        "Explore the combined visualization of "
+        "Machine Learning, Self-Attention, and module latency."
+    )
+
+    if DASHBOARD_PATH.exists():
+
+        st.image(
+            str(DASHBOARD_PATH),
+            caption="VaxiGuard - AI Safety Analysis Dashboard",
+            use_container_width=True
+        )
+
+        st.success(
+            "Dashboard visualization loaded successfully."
+        )
+
+    else:
+
+        st.warning(
+            "Dashboard image not found. Generate it first."
+        )
+
+        st.code(
+            "python -m src.dashboard_visualization",
+            language="powershell"
+        )
+
+    st.caption(
+        "The visualizations present educational model outputs "
+        "and execution measurements, not clinical evidence."
+    )
+
+
+# ==========================================
+# 12. FOOTER
 # ==========================================
 
 st.divider()

@@ -1,6 +1,7 @@
 
 """
 VaxiGuard - Combined Dashboard Visualization
+
 Three panels:
 1. ML ROC Curve
 2. Self-Attention Heatmap
@@ -24,17 +25,10 @@ import matplotlib.pyplot as plt
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 ROC_PATH = BASE_DIR / "outputs" / "roc_data.csv"
-
-ATTENTION_PATH = (
-    BASE_DIR / "outputs" / "attention_weights.npy"
-)
-
-LATENCY_PATH = (
-    BASE_DIR / "outputs" / "latency_metrics.json"
-)
+ATTENTION_PATH = BASE_DIR / "outputs" / "attention_weights.npy"
+LATENCY_PATH = BASE_DIR / "outputs" / "latency_metrics.json"
 
 FIGURE_DIR = BASE_DIR / "outputs" / "figures"
-
 DASHBOARD_PATH = FIGURE_DIR / "dashboard.png"
 
 
@@ -51,14 +45,12 @@ def load_dashboard_data():
     ]
 
     for file_path in required_files:
-
         if not file_path.exists():
             raise FileNotFoundError(
                 f"Required dashboard input missing: {file_path}"
             )
 
     # Load ROC data.
-
     roc_data = pd.read_csv(ROC_PATH)
 
     required_columns = [
@@ -81,7 +73,6 @@ def load_dashboard_data():
         raise ValueError("ROC data is empty.")
 
     # Load attention weights.
-
     attention_weights = np.load(ATTENTION_PATH)
 
     if (
@@ -93,19 +84,18 @@ def load_dashboard_data():
         )
 
     # Load measured latency metrics.
-
     with open(
         LATENCY_PATH,
         "r",
         encoding="utf-8"
     ) as file:
-
         latency_data = json.load(file)
 
+    # These names match report_generator.py.
     expected_metrics = [
-        "ml_prediction_seconds",
-        "rag_retrieval_seconds",
-        "gemini_generation_seconds"
+        "ML_Prediction_Seconds",
+        "RAG_Retrieval_Seconds",
+        "Gemini_Generation_Seconds"
     ]
 
     for metric in expected_metrics:
@@ -193,15 +183,12 @@ def create_dashboard():
     )
 
     ax.set_xlabel("False Positive Rate")
-
     ax.set_ylabel("True Positive Rate")
 
     ax.set_xlim(0, 1)
-
     ax.set_ylim(0, 1.05)
 
     ax.legend(fontsize=8)
-
     ax.grid(alpha=0.3)
 
     # ======================================
@@ -222,7 +209,6 @@ def create_dashboard():
     )
 
     ax.set_xlabel("Key Position")
-
     ax.set_ylabel("Query Position")
 
     ax.set_xticks(
@@ -254,9 +240,9 @@ def create_dashboard():
     ]
 
     values = [
-        latency_data["ml_prediction_seconds"],
-        latency_data["rag_retrieval_seconds"],
-        latency_data["gemini_generation_seconds"]
+        latency_data["ML_Prediction_Seconds"],
+        latency_data["RAG_Retrieval_Seconds"],
+        latency_data["Gemini_Generation_Seconds"]
     ]
 
     bars = ax.barh(
@@ -313,9 +299,7 @@ def create_dashboard():
     plt.close(fig)
 
     print("\nDashboard generated successfully!")
-
     print("Saved at:", DASHBOARD_PATH)
-
     print("Resolution: 200 DPI")
 
 
@@ -324,5 +308,4 @@ def create_dashboard():
 # ==========================================
 
 if __name__ == "__main__":
-
     create_dashboard()
