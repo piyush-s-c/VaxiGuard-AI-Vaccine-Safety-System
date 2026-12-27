@@ -1,7 +1,7 @@
-
 import os
 from pathlib import Path
 
+import pytest
 from dotenv import load_dotenv
 from google import genai
 
@@ -15,8 +15,16 @@ MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 
 
 def test_gemini_api_connection():
+
+    # Run this test only when explicitly requested.
+    if os.getenv("RUN_GEMINI_LIVE_TEST") != "1":
+        pytest.skip(
+            "Live Gemini test skipped. "
+            "Set RUN_GEMINI_LIVE_TEST=1 to run it."
+        )
+
     if not API_KEY:
-        raise ValueError(
+        pytest.fail(
             "GOOGLE_API_KEY not found. Check your .env file."
         )
 
@@ -32,8 +40,3 @@ def test_gemini_api_connection():
 
     assert response.text is not None
     assert response.text.strip() != ""
-
-
-if __name__ == "__main__":
-    test_gemini_api_connection()
-    print("Gemini API connection successful!")
